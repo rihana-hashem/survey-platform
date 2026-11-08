@@ -428,6 +428,6 @@ FodyWeavers.xsd
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
 
-# Local API development configuration
-services/backend/src/SurveyPlatform.Api/appsettings.Development.json
-services/backend/tests/SurveyPlatform.IntegrationTests/appsettings.Test.json
+# Local development and test configuration
+appsettings.Development.json
+appsettings.Test.json
