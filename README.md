@@ -50,7 +50,17 @@ Run `docker compose down` to stop the local database while retaining its volume.
 - `services/backend/tests/SurveyPlatform.UnitTests`: isolated Domain and Application tests; currently empty. Run with `dotnet test services/backend/tests/SurveyPlatform.UnitTests`.
 - `services/backend/tests/SurveyPlatform.IntegrationTests`: PostgreSQL migration and persistence tests. Run with `dotnet test services/backend/tests/SurveyPlatform.IntegrationTests` after configuring the test connection below.
 
-Integration tests load `ConnectionStrings:SurveyPlatform` from `services/backend/tests/SurveyPlatform.IntegrationTests/appsettings.Test.json`, which is copied to the test output directory. It contains local defaults and a password placeholder. Set `SURVEY_TEST_POSTGRES` to override the complete connection string with your actual local credentials; do not commit passwords. The root `.env` file is not loaded by the tests. Use a dedicated local PostgreSQL test server whose test role can create databases. Tests create randomly named `survey_test_*` databases and delete only those databases afterward. They verify the empty migration and synchronous/asynchronous auditing with a test-only entity; no test entities enter the application model.
+Create the ignored local file `services/backend/tests/SurveyPlatform.IntegrationTests/appsettings.Test.json` with the following structure and your local connection details. It is copied to the test output directory:
+
+```json
+{
+  "ConnectionStrings": {
+    "SurveyPlatform": "Host=localhost;Port=5432;Database=postgres;Username=survey_platform;Password=<your-local-password>"
+  }
+}
+```
+
+Set `SURVEY_TEST_POSTGRES` to override the complete connection string. The JSON file is required even when using the override. The root `.env` file is not loaded by the tests. Use a dedicated local PostgreSQL test server whose test role can create databases. Tests create randomly named `survey_test_*` databases and delete only those databases afterward. They verify the empty migration and synchronous/asynchronous auditing with a test-only entity; no test entities enter the application model.
 
 The HTTP launch profile listens at `http://localhost:5077`. With no endpoints mapped, requests return HTTP 404. Stop the host with Ctrl+C.
 

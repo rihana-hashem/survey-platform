@@ -430,3 +430,4 @@ FodyWeavers.xsd
 
 # Local API development configuration
 services/backend/src/SurveyPlatform.Api/appsettings.Development.json
+services/backend/tests/SurveyPlatform.IntegrationTests/appsettings.Test.json
