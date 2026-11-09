@@ -13,7 +13,54 @@ The backend currently contains an empty ASP.NET Core host and three class librar
 - `SurveyPlatform.Domain`: domain models and business rules; no project dependencies.
 - `SurveyPlatform.Infrastructure`: persistence and integration implementations; references Application.
 
-The persistence foundation includes a PostgreSQL DbContext, GUID entity identifiers, automatic UTC creation/update auditing, and an empty initial migration. No business tables, endpoints, authentication, or Angular applications are implemented yet. Audit actor identifiers are nullable for anonymous and system operations; authenticated request identities will be used once authentication is configured.
+The persistence foundation includes a PostgreSQL DbContext, UUIDv7 entity identifiers, automatic UTC creation/update auditing, an empty initial migration, and a subsequent survey-definition migration. Audit actor identifiers are nullable for anonymous and system operations; authenticated request identities will be used once authentication is configured.
+
+### Survey definitions and invitation settings
+
+- Surveys contain numbered versions, ordered sections, questions, and choice options. Text, single-choice, multiple-choice, rating, and NPS question types are supported by the domain model. Rating defaults to 1–5; NPS is fixed at 0–10.
+- Separate translation entities hold Arabic (`ar`) and English (`en`) content. Each parent permits one translation per language. Publication validates all content for the version's selected languages and locks the definition against domain edits. A new version starts as an empty draft; automatic cloning is not implemented.
+- Answer-based navigation supports single-choice option jumps and inclusive NPS/rating score ranges. Questions can continue in order, jump forward, or end the survey. Positions remain unique within each section. Publication validates destinations and rejects overlapping ranges.
+- Each survey owns invitation settings stored in its `Surveys` row, with no independent ID or audit fields. Settings-only changes update the survey's audit fields. Email is the default channel, WhatsApp is optional, and both can be selected independently. The default interval is 60 minutes and the time zone is UTC. Automatic invitations are disabled until explicitly enabled on an active survey with a published version. Archiving disables them.
+- These are domain entities and database mappings only. Admin endpoints, UI, scheduling execution, arrival fetching, invitation delivery, and authentication are not implemented yet.
+
+Example domain usage (not an HTTP endpoint):
+
+```csharp
+var survey = new Survey("arrival-feedback", "Arrival feedback");
+var version = survey.AddVersion(1);
+version.AddTranslation("en", "Tell us about your experience");
+var section = version.AddSection(1);
+section.AddTranslation("en", "Your journey");
+var question = section.AddQuestion("recommend", QuestionType.Nps, 1, isRequired: true);
+question.AddTranslation("en", "How likely are you to recommend us?");
+version.Publish(TimeProvider.System.GetUtcNow());
+survey.Activate();
+survey.InvitationSettings.Configure(
+    InvitationChannel.Email | InvitationChannel.WhatsApp, 60, "Africa/Cairo");
+survey.InvitationSettings.Enable();
+dbContext.Surveys.Add(survey);
+await dbContext.SaveChangesAsync();
+```
+
+The example uses `SurveyPlatform.Domain.Surveys` and the infrastructure DbContext. Load the complete survey/version graph, including sections, questions, options, score routes, translations, and settings, before modifying definitions, publishing, or resolving navigation. See [survey definition decisions](docs/architecture/survey-definitions.md).
+
+Configure branches on a draft after creating the target questions in the same version:
+
+```csharp
+mealsOption.SetNextQuestion(mealsQuestion);
+crewOption.SetNextQuestion(crewQuestion);
+serviceQuestion.SetDefaultNextQuestion(commentsQuestion);
+mealsQuestion.SetDefaultNextQuestion(commentsQuestion);
+crewQuestion.SetDefaultNextQuestion(commentsQuestion);
+commentsQuestion.EndSurveyByDefault();
+
+npsQuestion.AddScoreRoute(0, 6, improvementQuestion);
+npsQuestion.AddScoreEndRoute(9, 10);
+
+var next = version.GetNextQuestion(serviceQuestion.Id, selectedOptionId: mealsOption.Id);
+```
+
+The names above represent questions and options created earlier. Jumps must move forward by section position, then question position. An option without an override inherits its question's default; unmatched numeric scores also use that default. `GetNextQuestion` returns null for an explicit end or the final ordered question. Multiple-choice option routing is deferred. These domain methods are available for later API/renderer use; respondent navigation UI and submission validation endpoints are not implemented yet.
 
 ## Setup
 
@@ -47,7 +94,7 @@ Run `docker compose down` to stop the local database while retaining its volume.
 
 ### Tests
 
-- `services/backend/tests/SurveyPlatform.UnitTests`: isolated Domain and Application tests; currently empty. Run with `dotnet test services/backend/tests/SurveyPlatform.UnitTests`.
+- `services/backend/tests/SurveyPlatform.UnitTests`: domain tests for publication, translations, validation, invitation settings, and answer-based navigation. Run with `dotnet test services/backend/tests/SurveyPlatform.UnitTests`.
 - `services/backend/tests/SurveyPlatform.IntegrationTests`: PostgreSQL migration and persistence tests. Run with `dotnet test services/backend/tests/SurveyPlatform.IntegrationTests` after configuring the test connection below.
 
 Create the ignored local file `services/backend/tests/SurveyPlatform.IntegrationTests/appsettings.Test.json` with the following structure and your local connection details. It is copied to the test output directory:
@@ -60,7 +107,7 @@ Create the ignored local file `services/backend/tests/SurveyPlatform.Integration
 }
 ```
 
-Set `SURVEY_TEST_POSTGRES` to override the complete connection string. The JSON file is required even when using the override. The root `.env` file is not loaded by the tests. Use a dedicated local PostgreSQL test server whose test role can create databases. Tests create randomly named `survey_test_*` databases and delete only those databases afterward. They verify the empty migration and synchronous/asynchronous auditing with a test-only entity; no test entities enter the application model.
+Set `SURVEY_TEST_POSTGRES` to override the complete connection string. The JSON file is required even when using the override. The root `.env` file is not loaded by the tests. Use a dedicated local PostgreSQL test server whose test role can create databases. Tests create randomly named `survey_test_*` databases and delete only those databases afterward. They verify the empty baseline, subsequent migrations, survey graph persistence and constraints, and synchronous/asynchronous auditing with a test-only entity; no test entities enter the application model.
 
 The HTTP launch profile listens at `http://localhost:5077`. With no endpoints mapped, requests return HTTP 404. Stop the host with Ctrl+C.
 

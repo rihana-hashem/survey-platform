@@ -63,9 +63,12 @@ Once the corresponding projects exist:
 - Use four spaces and file-scoped namespaces in C#. Use PascalCase for types and public members, camelCase for local variables and parameters, and the `Async` suffix for asynchronous methods. Propagate cancellation tokens for request-driven I/O.
 - Use two spaces in TypeScript, HTML, and styles. Follow Angular naming conventions, enable strict typing, and avoid `any` without a specific reason.
 - Organize application code by feature. Place reusable code in the appropriate library and avoid duplicating survey behavior across applications.
+- Group EF Core entity configurations in feature folders under `Persistence/Configurations`. Give each configuration class its own file named after the class.
 - Keep business rules in Domain or Application, persistence in Infrastructure, and HTTP concerns in Api. Validate inputs on the server even when frontend validation exists.
+- Express business rules using domain language. Encapsulate state checks in named predicates such as `IsArchived`, `IsActive`, `IsDraft`, and `IsPublished`, rather than repeating enum comparisons throughout business methods. Keep the underlying comparison inside the predicate.
 - Support Arabic right-to-left and English left-to-right layouts in bilingual features. Keep user-facing text localizable and controls and validation messages accessible.
 - Follow repository formatter and analyzer configuration as it is introduced. Keep changes focused and preserve unrelated work.
+- Keep this file current as important project conventions and rules are established during implementation. Record durable rules that guide future work; keep feature-specific details in architecture documentation and avoid turning temporary choices or unconfirmed suggestions into repository-wide requirements.
 
 ## Database and Configuration
 

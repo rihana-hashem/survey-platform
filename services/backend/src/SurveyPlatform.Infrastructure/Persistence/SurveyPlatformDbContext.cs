@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SurveyPlatform.Application.Abstractions;
 using SurveyPlatform.Domain.Common;
+using SurveyPlatform.Domain.Surveys;
 
 namespace SurveyPlatform.Infrastructure.Persistence;
 
@@ -9,6 +10,12 @@ public class SurveyPlatformDbContext(
     ICurrentUser currentUser,
     TimeProvider timeProvider) : DbContext(options), IApplicationDbContext
 {
+    public DbSet<Survey> Surveys => Set<Survey>();
+    public DbSet<SurveyVersion> SurveyVersions => Set<SurveyVersion>();
+    public DbSet<SurveySection> SurveySections => Set<SurveySection>();
+    public DbSet<SurveyQuestion> SurveyQuestions => Set<SurveyQuestion>();
+    public DbSet<QuestionOption> QuestionOptions => Set<QuestionOption>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -43,7 +50,9 @@ public class SurveyPlatformDbContext(
                 entry.Property(x => x.UpdatedAtUtc).CurrentValue = null;
                 entry.Property(x => x.UpdatedBy).CurrentValue = null;
             }
-            else if (entry.State == EntityState.Modified)
+            else if (entry.State == EntityState.Modified || entry.References.Any(reference =>
+                reference.TargetEntry is { } owned && owned.Metadata.IsOwned() &&
+                owned.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
             {
                 entry.Property(x => x.CreatedAtUtc).IsModified = false;
                 entry.Property(x => x.CreatedBy).IsModified = false;
