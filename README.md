@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Survey and feedback platform built with ASP.NET Core, PostgreSQL, Angular, and TypeScript. In development, with planned support for versioned surveys, Arabic and English forms, scheduled notifications, NPS dashboards, and AI comment analysis.
+Survey and feedback platform built with ASP.NET Core, PostgreSQL, Angular, and TypeScript, plus a Python service for AI comment analysis. In development, with planned support for versioned surveys, Arabic and English forms, scheduled notifications, NPS dashboards, and AI comment analysis.
 
 ## Features
 
@@ -62,6 +62,14 @@ var next = version.GetNextQuestion(serviceQuestion.Id, selectedOptionId: mealsOp
 
 The names above represent questions and options created earlier. Jumps must move forward by section position, then question position. An option without an override inherits its question's default; unmatched numeric scores also use that default. `GetNextQuestion` returns null for an explicit end or the final ordered question. Multiple-choice option routing is deferred. These domain methods are available for later API/renderer use; respondent navigation UI and submission validation endpoints are not implemented yet.
 
+### Comment analysis service
+
+`services/analysis/` is a Python package, `comment_analysis`, that will classify free-text survey comments against a versioned guest-experience taxonomy. It currently contains only the taxonomy and its domain model:
+
+- `taxonomy/gx-categories.v1.yaml` defines 14 categories, each with a stable `UPPER_SNAKE_CASE` code, a name, and a description. Codes are stored with future labels, so never rename or reuse one. Names and descriptions can be refined, but they will become part of the classification prompt, so a wording change affects results and needs re-evaluation.
+- `src/comment_analysis/domain/` holds `Category`, `Taxonomy`, `Sentiment`, `CommentLabel`, and `ClassificationResult`. A comment receives at most one label per category, each with a sentiment (positive, negative, or neutral), a confidence between 0 and 1, and a short reason. A comment that matches no category has an empty result. The package depends only on the Python standard library.
+- Taxonomy loading, prompt building, PII redaction, the model client, persistence, and the command-line entry point are not implemented yet. The service does not call any model API and is not connected to the backend or the database.
+
 ## Setup
 
 Install the .NET 10 SDK (created and verified with SDK 10.0.403). From the repository root:
@@ -92,6 +100,19 @@ dotnet ef migrations add <MigrationName> --project services/backend/src/SurveyPl
 
 Run `docker compose down` to stop the local database while retaining its volume.
 
+### Comment analysis service setup
+
+Install Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). From `services/analysis`:
+
+```sh
+uv sync
+uv run ruff check src
+uv run ruff format --check src
+uv run mypy
+```
+
+The service has no runtime dependencies, tests, database, or API credentials yet. `uv sync` creates `uv.lock` on first use; commit it when it appears.
+
 ### Tests
 
 - `services/backend/tests/SurveyPlatform.UnitTests`: domain tests for publication, translations, validation, invitation settings, and answer-based navigation. Run with `dotnet test services/backend/tests/SurveyPlatform.UnitTests`.
@@ -118,4 +139,5 @@ The HTTP launch profile listens at `http://localhost:5077`. With no endpoints ma
 - Microsoft.EntityFrameworkCore.Design and the repository-local `dotnet-ef` tool, both 10.0.13, for migrations.
 - PostgreSQL 18; Docker Compose is the provided local development option. A database is needed for migration application and persistence, but not for compilation.
 - Angular applications are planned and are not required for the backend.
+- Python 3.12 or newer and uv for the analysis service, which has no runtime dependencies yet. Ruff, mypy, and pytest are the development tools configured in `services/analysis/pyproject.toml`; pytest has no tests to run yet.
 - Backend integration tests use xUnit, Microsoft.NET.Test.Sdk, and the Visual Studio test runner, with Coverlet available for coverage collection.

@@ -1,0 +1,94 @@
+# Guest-experience (GX) category taxonomy, version 1.
+#
+# `code` is the stable identifier stored with every label: never rename or reuse one.
+# `name` and `description` can be refined, but any wording change alters the classification
+# prompt and therefore creates a new prompt version, which should be evaluated before use.
+# Descriptions are written in English; the comments being classified may be Arabic or English.
+version: 1
+categories:
+  - code: BOOKING_AND_PAYMENTS
+    name: Booking and Payments
+    description: >-
+      Making, changing or cancelling a reservation; seat selection during booking; payment
+      failures; refunds and vouchers. Fare levels and fees belong to PRICING.
+
+  - code: PRICING
+    name: Pricing
+    description: >-
+      Fare levels, fees for extras such as baggage, seats and meals, and whether the price felt
+      like good value. A failed or refused payment belongs to BOOKING_AND_PAYMENTS.
+
+  - code: ONLINE_CHECK_IN
+    name: Online Check-in
+    description: >-
+      Web, mobile app and kiosk check-in; digital boarding passes; errors or confusion during
+      self-service check-in. Staff behaviour at the airport desk belongs to GROUND_STAFF_DEMEANOR.
+
+  - code: CONTACT_CHANNELS
+    name: Contact Channels
+    description: >-
+      Reaching the airline for help: call-centre waiting time and quality, chatbot, email and
+      social-media response speed, and the ability to get a human reply.
+
+  - code: GROUND_STAFF_DEMEANOR
+    name: Ground Staff Demeanor
+    description: >-
+      Attitude, professionalism and helpfulness of airport staff at check-in, the gate and the
+      baggage desk. Cabin crew belong to CABIN_CREW_DEMEANOR.
+
+  - code: CABIN_CREW_DEMEANOR
+    name: Cabin Crew Demeanor
+    description: >-
+      Attitude, professionalism and helpfulness of the cabin crew during the flight, including
+      how requests and problems on board were handled. Airport staff belong to
+      GROUND_STAFF_DEMEANOR; meal and drink quality belongs to AMENITIES.
+
+  - code: BOARDING_AND_DISEMBARKATION
+    name: Boarding and Disembarkation
+    description: >-
+      How smoothly boarding and leaving the aircraft went: queue management, gate organisation,
+      bus or jet-bridge transfers, and waiting time to board or exit.
+
+  - code: CLEANLINESS
+    name: Cleanliness
+    description: >-
+      Hygiene of the cabin, seats, seat pockets, tray tables and lavatories.
+
+  - code: AMENITIES
+    name: Amenities
+    description: >-
+      In-flight comfort and extras: Wi-Fi, entertainment, seat comfort and legroom, power
+      outlets, and the quality of meals and drinks. The price of these items belongs to PRICING.
+
+  - code: COMMUNICATION_AND_ANNOUNCEMENTS
+    name: Communication and Announcements
+    description: >-
+      Quality of information given to passengers: pre-flight messages, gate-change and delay
+      notifications, and the clarity of in-flight announcements. The delay itself belongs to
+      DISRUPTIONS.
+
+  - code: DISRUPTIONS
+    name: Disruptions
+    description: >-
+      Flight delays, cancellations, diversions and missed connections, plus the rebooking and
+      compensation handled after them.
+
+  - code: BAGGAGE
+    name: Baggage
+    description: >-
+      Lost, delayed, damaged or missing bags; handling and waiting time at the baggage belt;
+      cabin-baggage rules and their enforcement; baggage claims and compensation. Baggage fees
+      belong to PRICING; the attitude of the staff handling a claim belongs to
+      GROUND_STAFF_DEMEANOR.
+
+  - code: SPECIAL_SERVICES
+    name: Special Services
+    description: >-
+      Assistance for passengers with particular needs: wheelchair service, unaccompanied minors,
+      and disability or medical assistance.
+
+  - code: PREMIUM_AND_PRIORITY_SERVICES
+    name: Premium and Priority Services
+    description: >-
+      Paid or status-based benefits: priority lanes, lounge access, the business-class cabin
+      experience and priority boarding.
