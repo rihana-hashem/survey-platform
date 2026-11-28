@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-The target layout uses ASP.NET Core, PostgreSQL, and one Angular workspace containing two applications and shared libraries. Paths below describe the intended structure; they may not exist yet.
+The target layout uses ASP.NET Core, PostgreSQL, one Angular workspace containing two applications and shared libraries, and a Python analysis service. Paths below describe the intended structure; they may not exist yet.
 
 ```text
 survey-platform/
@@ -27,7 +27,11 @@ survey-platform/
 │   │   │   ├── SurveyPlatform.Domain/
 │   │   │   └── SurveyPlatform.Infrastructure/
 │   │   └── tests/
-│   └── analysis/                 # Future service
+│   └── analysis/
+│       ├── pyproject.toml
+│       ├── taxonomy/
+│       └── src/comment_analysis/
+│           └── domain/
 ├── docs/
 │   ├── architecture/
 │   └── project-decisions.md
@@ -42,9 +46,9 @@ survey-platform/
 - `admin-web` is the administration application; `survey-web` is the respondent application.
 - `survey-renderer` contains shared survey rendering and form behavior. `ui` holds reusable presentation components. `api-client` holds shared API contracts and client access. Shared libraries must not depend on application code.
 - `SurveyPlatform.Domain` holds business rules and domain models without infrastructure dependencies. `SurveyPlatform.Application` holds use cases and interfaces and depends on Domain. `SurveyPlatform.Infrastructure` implements persistence and external integrations. `SurveyPlatform.Api` exposes HTTP endpoints and configures dependency injection.
-- Backend tests belong in `services/backend/tests/`; frontend end-to-end tests belong in `frontend/e2e/`.
+- Backend tests belong in `services/backend/tests/`; Python tests belong in `services/analysis/tests/`; frontend end-to-end tests belong in `frontend/e2e/`.
 - Keep architecture documentation in `docs/architecture/` and architectural decisions in `docs/project-decisions.md`.
-- `services/analysis/` is reserved for a future service. Do not scaffold it or introduce dependencies on it prematurely.
+- `services/analysis/` is a Python service (package `comment_analysis`, sources under `src/`) that classifies survey comments against a versioned taxonomy kept in `services/analysis/taxonomy/`. Its `domain` package uses only the standard library: keep HTTP clients, database drivers, YAML parsing, and model SDKs out of it. A category `code` is a stable identifier stored with results, so never rename or reuse one. Category names and descriptions can be refined, but they shape classification behavior, so evaluate the effect of any wording change. Do not introduce dependencies between the analysis service and the .NET backend prematurely; document an integration in `docs/architecture/` before building it.
 
 ## Build and Run
 
@@ -55,12 +59,14 @@ Once the corresponding projects exist:
 - `dotnet restore services/backend/SurveyPlatform.sln` restores backend dependencies.
 - `dotnet build services/backend/SurveyPlatform.sln` builds the backend.
 - `dotnet run --project services/backend/src/SurveyPlatform.Api` starts the API.
+- In `services/analysis/`, run `uv sync` to install the Python environment, then `uv run ruff check src`, `uv run ruff format --check src`, and `uv run mypy`.
 - In `frontend/`, run `npm ci` to install locked dependencies. Use `npx ng serve admin-web` or `npx ng serve survey-web` to start an application.
 - Use the root `compose.yaml` for local container services when available. Document service names and startup instructions in `README.md`.
 
 ## Coding Style
 
 - Use four spaces and file-scoped namespaces in C#. Use PascalCase for types and public members, camelCase for local variables and parameters, and the `Async` suffix for asynchronous methods. Propagate cancellation tokens for request-driven I/O.
+- Use four spaces and type hints in Python, following the `ruff` and strict `mypy` configuration in `services/analysis/pyproject.toml`. Use `snake_case` for modules, functions, and variables and PascalCase for classes. Model domain types as frozen dataclasses that validate their own invariants, and express state checks as named predicates such as `is_empty`.
 - Use two spaces in TypeScript, HTML, and styles. Follow Angular naming conventions, enable strict typing, and avoid `any` without a specific reason.
 - Organize application code by feature. Place reusable code in the appropriate library and avoid duplicating survey behavior across applications.
 - Group EF Core entity configurations in feature folders under `Persistence/Configurations`. Give each configuration class its own file named after the class.
